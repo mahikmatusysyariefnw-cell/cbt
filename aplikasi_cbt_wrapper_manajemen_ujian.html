@@ -1,0 +1,1145 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CBT-Wrapper & Exam Manager</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Alpine.js CDN for reactivity -->
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .font-mono-custom {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        /* Custom print stylesheet styling */
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            .print-area, .print-area * {
+                visibility: visible;
+            }
+            .print-area {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                display: block !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 flex flex-col min-h-screen" x-data="cbtApp()">
+
+    <!-- HEADER & ROLE SELECTION (No Print) -->
+    <header class="bg-gradient-to-r from-blue-900 to-indigo-950 text-white shadow-lg no-print">
+        <div class="container mx-auto px-4 py-4 flex flex-wrap justify-between items-center gap-4">
+            <div class="flex items-center space-x-3">
+                <div class="bg-amber-500 p-2.5 rounded-xl text-blue-950 font-black text-xl tracking-wider shadow-md">
+                    CBT
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold leading-tight tracking-wide">CBT-Wrapper & Exam Manager</h1>
+                    <p class="text-xs text-blue-200">Sistem Sinergi Google Form, Quizizz, Wordwall & Cetak Kartu</p>
+                </div>
+            </div>
+            
+            <!-- Quick Role Switcher -->
+            <div class="flex items-center bg-blue-950/60 p-1.5 rounded-xl border border-blue-800/40">
+                <span class="text-xs font-semibold uppercase tracking-wider text-blue-300 px-3 hidden md:inline">Mode Simulasi:</span>
+                <div class="inline-flex rounded-lg shadow-sm" role="group">
+                    <button type="button" @click="switchRole('admin')" :class="role === 'admin' ? 'bg-amber-500 text-blue-950 font-bold' : 'text-blue-100 hover:bg-blue-900/60'" class="px-4 py-2 text-xs rounded-l-lg transition-all">
+                        Admin
+                    </button>
+                    <button type="button" @click="switchRole('pengawas')" :class="role === 'pengawas' ? 'bg-amber-500 text-blue-950 font-bold' : 'text-blue-100 hover:bg-blue-900/60'" class="px-4 py-2 text-xs transition-all">
+                        Pengawas
+                    </button>
+                    <button type="button" @click="switchRole('siswa')" :class="role === 'siswa' ? 'bg-amber-500 text-blue-950 font-bold' : 'text-blue-100 hover:bg-blue-900/60'" class="px-4 py-2 text-xs rounded-r-lg transition-all">
+                        Siswa
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- CONTENT WRAPPER -->
+    <main class="container mx-auto px-4 py-6 flex-grow">
+        
+        <!-- 1. ADMIN DASHBOARD -->
+        <template x-if="role === 'admin'">
+            <div class="space-y-6">
+                <!-- Admin Header Card -->
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200/80 flex flex-wrap justify-between items-center gap-4">
+                    <div>
+                        <span class="bg-blue-100 text-blue-800 text-xs font-bold px-2.5 py-1 rounded-full uppercase tracking-wider">Halaman Admin</span>
+                        <h2 class="text-2xl font-extrabold text-slate-900 mt-2">Dashboard Administrator</h2>
+                        <p class="text-slate-500 text-sm mt-0.5">Kelola kelas, ruangan, data siswa, akun pengawas, dan jadwal sesi ujian.</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button @click="resetToDefaultData()" class="bg-amber-500 hover:bg-amber-600 text-slate-950 px-4 py-2.5 rounded-xl text-sm font-bold flex items-center space-x-1.5 transition shadow-sm">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 1121.21 12H19c0 4.418-3.582 8-8 8a8.003 8.003 0 01-7.078-4.244"/></svg>
+                            <span>Muat Data Simulasi Sekolah</span>
+                        </button>
+                        <button @click="openDbGuide = true" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-4 py-2.5 rounded-xl text-sm font-semibold flex items-center space-x-1.5 transition border border-slate-300/60">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+                            <span>Skema Database Spreadsheet</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Admin Tabs navigation -->
+                <div class="border-b border-slate-200">
+                    <nav class="flex flex-wrap -mb-px space-x-2 md:space-x-8" aria-label="Tabs">
+                        <button @click="adminTab = 'kelas_ruang'" :class="adminTab === 'kelas_ruang' ? 'border-amber-500 text-blue-900 font-bold' : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'" class="whitespace-nowrap py-4 px-1 border-b-2 text-sm transition-all">
+                            1. Manajemen Kelas & Ruang
+                        </button>
+                        <button @click="adminTab = 'siswa_pengawas'" :class="adminTab === 'siswa_pengawas' ? 'border-amber-500 text-blue-900 font-bold' : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'" class="whitespace-nowrap py-4 px-1 border-b-2 text-sm transition-all">
+                            2. Impor Siswa & Pengawas
+                        </button>
+                        <button @click="adminTab = 'jadwal'" :class="adminTab === 'jadwal' ? 'border-amber-500 text-blue-900 font-bold' : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'" class="whitespace-nowrap py-4 px-1 border-b-2 text-sm transition-all">
+                            3. Jadwal & Tautan Ujian
+                        </button>
+                        <button @click="adminTab = 'cetak'" :class="adminTab === 'cetak' ? 'border-amber-500 text-blue-900 font-bold' : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'" class="whitespace-nowrap py-4 px-1 border-b-2 text-sm transition-all">
+                            4. Cetak Kartu & Daftar Hadir
+                        </button>
+                    </nav>
+                </div>
+
+                <!-- ADMIN TAB 1: KELAS & RUANG -->
+                <div x-show="adminTab === 'kelas_ruang'" class="grid grid-cols-1 md:grid-cols-2 gap-6" x-transition>
+                    <!-- Manajemen Kelas -->
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                        <div class="flex flex-wrap justify-between items-center mb-4 gap-2">
+                            <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+                                <span class="p-1.5 bg-blue-50 text-blue-600 rounded-lg">🏫</span> Daftar Kelas aktif
+                            </h3>
+                            <div class="flex space-x-2">
+                                <input type="text" x-model="newClassName" placeholder="Cth: XII-MIPA-1" class="border border-slate-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                <button @click="addClass()" class="bg-blue-600 hover:bg-blue-700 text-white px-3.5 py-1.5 rounded-lg text-sm font-bold shadow-sm transition">+</button>
+                            </div>
+                        </div>
+                        <div class="overflow-y-auto max-h-60 border border-slate-200 rounded-xl divide-y divide-slate-100">
+                            <template x-for="(cls, idx) in classes" :key="idx">
+                                <div class="p-3.5 flex justify-between items-center bg-white hover:bg-slate-50/80 transition">
+                                    <span class="font-semibold text-slate-700" x-text="cls"></span>
+                                    <button @click="deleteClass(idx)" class="text-red-500 hover:text-red-700 text-sm font-semibold">Hapus</button>
+                                </div>
+                            </template>
+                            <template x-if="classes.length === 0">
+                                <div class="p-8 text-center text-slate-400 text-sm">Belum ada kelas terdaftar. Tambahkan kelas baru.</div>
+                            </template>
+                        </div>
+                    </div>
+
+                    <!-- Manajemen Ruang -->
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                        <div class="flex flex-wrap justify-between items-center mb-4 gap-2">
+                            <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+                                <span class="p-1.5 bg-indigo-50 text-indigo-600 rounded-lg">🖥️</span> Daftar Ruang Ujian
+                            </h3>
+                            <div class="flex space-x-2">
+                                <input type="text" x-model="newRoomName" placeholder="Cth: LAB-KOMP-1" class="border border-slate-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                <button @click="addRoom()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-1.5 rounded-lg text-sm font-bold shadow-sm transition">+</button>
+                            </div>
+                        </div>
+                        <div class="overflow-y-auto max-h-60 border border-slate-200 rounded-xl divide-y divide-slate-100">
+                            <template x-for="(rm, idx) in rooms" :key="idx">
+                                <div class="p-3.5 flex justify-between items-center bg-white hover:bg-slate-50/80 transition">
+                                    <span class="font-semibold text-slate-700" x-text="rm"></span>
+                                    <button @click="deleteRoom(idx)" class="text-red-500 hover:text-red-700 text-sm font-semibold">Hapus</button>
+                                </div>
+                            </template>
+                            <template x-if="rooms.length === 0">
+                                <div class="p-8 text-center text-slate-400 text-sm">Belum ada ruang terdaftar. Tambahkan ruang baru.</div>
+                            </template>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ADMIN TAB 2: SISWA & PENGAWAS -->
+                <div x-show="adminTab === 'siswa_pengawas'" class="space-y-6" x-transition>
+                    <!-- Import Card -->
+                    <div class="bg-slate-900 text-slate-100 p-6 rounded-2xl shadow-md">
+                        <h3 class="text-amber-400 font-bold mb-1 text-lg">Alat Impor Database Cepat (Format JSON / Spreadsheet)</h3>
+                        <p class="text-slate-300 text-sm mb-4">Salin dan tempel array JSON dari salinan Google Spreadsheet Anda ke dalam kotak teks di bawah ini.</p>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-300 mb-1.5">IMPOR DATABASE SISWA</label>
+                                <textarea x-model="rawStudentJson" placeholder='[{"nisn":"1001", "nama":"Andi Wijaya", "kelas":"XII-MIPA-1", "ruang":"LAB-01"}]' rows="4" class="w-full text-xs font-mono-custom p-3 border border-slate-800 rounded-xl bg-slate-950 text-emerald-400 focus:outline-none focus:ring-2 focus:ring-amber-500"></textarea>
+                                <div class="flex justify-between items-center mt-2">
+                                    <button @click="copyTemplateSiswa()" class="text-xs text-slate-400 hover:text-white underline">Ambil Contoh Data</button>
+                                    <button @click="importStudents()" class="bg-amber-500 hover:bg-amber-600 text-slate-950 px-4 py-2 rounded-lg text-xs font-bold shadow transition">Ganti & Simpan Data Siswa</button>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-300 mb-1.5">IMPOR DATABASE PENGAWAS</label>
+                                <textarea x-model="rawProctorJson" placeholder='[{"username":"pengawas1", "nama":"Heri Hermawan, S.Pd", "ruang":"LAB-01", "sandi":"1234"}]' rows="4" class="w-full text-xs font-mono-custom p-3 border border-slate-800 rounded-xl bg-slate-950 text-emerald-400 focus:outline-none focus:ring-2 focus:ring-amber-500"></textarea>
+                                <div class="flex justify-between items-center mt-2">
+                                    <button @click="copyTemplatePengawas()" class="text-xs text-slate-400 hover:text-white underline">Ambil Contoh Data</button>
+                                    <button @click="importProctors()" class="bg-amber-500 hover:bg-amber-600 text-slate-950 px-4 py-2 rounded-lg text-xs font-bold shadow transition">Ganti & Simpan Data Pengawas</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Main Tables -->
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <!-- Siswa List (2/3 col) -->
+                        <div class="lg:col-span-2 bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                            <div class="flex justify-between items-center mb-4">
+                                <h3 class="text-lg font-bold text-slate-900">Daftar Siswa Terdaftar (<span x-text="students.length"></span>)</h3>
+                                <button @click="if(confirm('Kosongkan semua data siswa?')) { students = []; saveToStorage(); }" class="text-xs text-red-500 hover:text-red-700 font-bold border border-red-200 hover:border-red-500 rounded-lg px-2.5 py-1 transition">Hapus Semua</button>
+                            </div>
+                            <div class="overflow-x-auto max-h-96 border border-slate-200 rounded-xl">
+                                <table class="min-w-full divide-y divide-slate-200 text-sm">
+                                    <thead class="bg-slate-50">
+                                        <tr>
+                                            <th class="px-4 py-3 text-left font-bold text-slate-600 uppercase text-xs">No. Ujian / NISN</th>
+                                            <th class="px-4 py-3 text-left font-bold text-slate-600 uppercase text-xs">Nama Lengkap</th>
+                                            <th class="px-4 py-3 text-left font-bold text-slate-600 uppercase text-xs">Kelas</th>
+                                            <th class="px-4 py-3 text-left font-bold text-slate-600 uppercase text-xs">Ruang</th>
+                                            <th class="px-4 py-3 text-left font-bold text-slate-600 uppercase text-xs">Aksi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="bg-white divide-y divide-slate-100">
+                                        <template x-for="(std, idx) in students" :key="std.nisn">
+                                            <tr class="hover:bg-slate-50/50 transition">
+                                                <td class="px-4 py-2.5 font-mono-custom font-semibold text-blue-600" x-text="std.nisn"></td>
+                                                <td class="px-4 py-2.5 text-slate-800 font-medium" x-text="std.nama"></td>
+                                                <td class="px-4 py-2.5 text-slate-500" x-text="std.kelas"></td>
+                                                <td class="px-4 py-2.5 text-slate-500" x-text="std.ruang"></td>
+                                                <td class="px-4 py-2.5">
+                                                    <button @click="students.splice(idx, 1); saveToStorage();" class="text-red-500 hover:text-red-700 text-xs font-bold">Hapus</button>
+                                                </td>
+                                            </tr>
+                                        </template>
+                                        <template x-if="students.length === 0">
+                                            <tr>
+                                                <td colspan="5" class="p-8 text-center text-slate-400">Belum ada data siswa. Silakan gunakan tombol data simulasi atau impor dari data Spreadsheet.</td>
+                                            </tr>
+                                        </template>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Pengawas List (1/3 col) -->
+                        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                            <h3 class="text-lg font-bold text-slate-900 mb-4">Pengawas Ruang (<span x-text="proctors.length"></span>)</h3>
+                            <div class="space-y-3 max-h-96 overflow-y-auto pr-1">
+                                <template x-for="(prc, idx) in proctors" :key="idx">
+                                    <div class="p-4 bg-slate-50 rounded-xl border border-slate-150 text-sm">
+                                        <div class="flex justify-between items-start">
+                                            <div>
+                                                <h4 class="font-bold text-slate-900" x-text="prc.nama"></h4>
+                                                <div class="mt-2 space-y-1 text-xs text-slate-500 font-medium">
+                                                    <p>Username: <span class="font-mono-custom bg-slate-200/80 px-1.5 py-0.5 rounded text-slate-800" x-text="prc.username"></span></p>
+                                                    <p>Password: <span class="font-mono-custom bg-slate-200/80 px-1.5 py-0.5 rounded text-slate-800" x-text="prc.sandi"></span></p>
+                                                </div>
+                                                <span class="inline-block mt-3 bg-indigo-100 text-indigo-800 text-[10px] font-bold px-2.5 py-1 rounded-md" x-text="'Ruang: ' + prc.ruang"></span>
+                                            </div>
+                                            <button @click="proctors.splice(idx, 1); saveToStorage();" class="text-xs text-red-500 hover:text-red-700 font-bold">Hapus</button>
+                                        </div>
+                                    </div>
+                                </template>
+                                <template x-if="proctors.length === 0">
+                                    <p class="text-center text-slate-400 py-8 text-sm">Belum ada pengawas terdaftar.</p>
+                                </template>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ADMIN TAB 3: JADWAL & SESI -->
+                <div x-show="adminTab === 'jadwal'" class="space-y-6" x-transition>
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                        <h3 class="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
+                            <span>📅</span> Tambah Sesi & Tautan Ujian Baru
+                        </h3>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Nama Mata Pelajaran</label>
+                                <input type="text" x-model="schedForm.mapel" placeholder="Cth: Matematika Umum" class="w-full border border-slate-300 rounded-lg p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Durasi Sesi (Menit)</label>
+                                <input type="number" x-model.number="schedForm.durasi" class="w-full border border-slate-300 rounded-lg p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Target Kelas</label>
+                                <select x-model="schedForm.kelas" class="w-full border border-slate-300 rounded-lg p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    <option value="">-- Semua Kelas --</option>
+                                    <template x-for="cls in classes" :key="cls">
+                                        <option :value="cls" x-text="cls"></option>
+                                    </template>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Target Ruangan</label>
+                                <select x-model="schedForm.ruang" class="w-full border border-slate-300 rounded-lg p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    <option value="">-- Semua Ruangan --</option>
+                                    <template x-for="rm in rooms" :key="rm">
+                                        <option :value="rm" x-text="rm"></option>
+                                    </template>
+                                </select>
+                            </div>
+                            <div class="md:col-span-2">
+                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Tautan Ujian (Google Form / Quizizz / Wordwall Link)</label>
+                                <input type="url" x-model="schedForm.link" placeholder="Cth: https://docs.google.com/forms/d/e/.../viewform?embedded=true" class="w-full border border-slate-300 rounded-lg p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                <span class="text-[11px] text-slate-400 mt-1 block">*Untuk Google Form, gunakan link semat (embedded=true) agar tampil sempurna tanpa keluar halaman.</span>
+                            </div>
+                        </div>
+                        <div class="flex justify-end">
+                            <button @click="addSchedule()" class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl font-bold text-sm shadow transition">
+                                Jadwalkan Sesi Ujian
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Jadwal Table -->
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                        <h3 class="text-lg font-bold text-slate-900 mb-4">Daftar Sesi Aktif Hari Ini</h3>
+                        <div class="overflow-x-auto rounded-xl border border-slate-200">
+                            <table class="min-w-full divide-y divide-slate-200 text-sm text-left">
+                                <thead class="bg-slate-50">
+                                    <tr>
+                                        <th class="px-4 py-3 font-bold text-slate-600">ID Sesi</th>
+                                        <th class="px-4 py-3 font-bold text-slate-600">Mata Pelajaran</th>
+                                        <th class="px-4 py-3 font-bold text-slate-600">Kelas</th>
+                                        <th class="px-4 py-3 font-bold text-slate-600">Ruang</th>
+                                        <th class="px-4 py-3 font-bold text-slate-600">Durasi</th>
+                                        <th class="px-4 py-3 font-bold text-slate-600">Token Ruang</th>
+                                        <th class="px-4 py-3 font-bold text-slate-600">Tautan</th>
+                                        <th class="px-4 py-3 font-bold text-slate-600">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="bg-white divide-y divide-slate-100">
+                                    <template x-for="(sc, idx) in schedules" :key="sc.id">
+                                        <tr class="hover:bg-slate-50/50 transition">
+                                            <td class="px-4 py-3 font-mono-custom text-xs text-slate-400" x-text="sc.id"></td>
+                                            <td class="px-4 py-3 font-bold text-slate-950" x-text="sc.mapel"></td>
+                                            <td class="px-4 py-3 text-slate-700" x-text="sc.kelas || 'Semua Kelas'"></td>
+                                            <td class="px-4 py-3 text-slate-700" x-text="sc.ruang || 'Semua Ruang'"></td>
+                                            <td class="px-4 py-3 text-slate-500" x-text="sc.durasi + ' Mnt'"></td>
+                                            <td class="px-4 py-3">
+                                                <span class="font-mono-custom bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded font-bold text-xs" x-text="sc.token || 'KOSONG'"></span>
+                                            </td>
+                                            <td class="px-4 py-3">
+                                                <a :href="sc.link" target="_blank" class="text-blue-600 hover:underline inline-block truncate max-w-xs text-xs" x-text="sc.link"></a>
+                                            </td>
+                                            <td class="px-4 py-3">
+                                                <button @click="schedules.splice(idx, 1); saveToStorage();" class="text-red-500 hover:text-red-700 font-bold text-xs">Hapus</button>
+                                            </td>
+                                        </tr>
+                                    </template>
+                                    <template x-if="schedules.length === 0">
+                                        <tr>
+                                            <td colspan="8" class="p-8 text-center text-slate-400">Belum ada sesi ujian yang dijadwalkan hari ini.</td>
+                                        </tr>
+                                    </template>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ADMIN TAB 4: CETAK KARTU & PRESENSI -->
+                <div x-show="adminTab === 'cetak'" class="space-y-6" x-transition>
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                        <h3 class="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
+                            <span>🖨️</span> Pengaturan Filter Cetak Dokumen
+                        </h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Filter Kelas</label>
+                                <select x-model="printFilter.kelas" class="w-full border border-slate-300 rounded-lg p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    <option value="">Semua Kelas</option>
+                                    <template x-for="cls in classes" :key="cls">
+                                        <option :value="cls" x-text="cls"></option>
+                                    </template>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Filter Ruang</label>
+                                <select x-model="printFilter.ruang" class="w-full border border-slate-300 rounded-lg p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    <option value="">Semua Ruang</option>
+                                    <template x-for="rm in rooms" :key="rm">
+                                        <option :value="rm" x-text="rm"></option>
+                                    </template>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap gap-2 mt-6 justify-end">
+                            <button @click="printCards()" class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl font-bold text-sm shadow transition flex items-center space-x-2">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                                <span>Cetak Kartu Ujian</span>
+                            </button>
+                            <button @click="printAttendance()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 rounded-xl font-bold text-sm shadow transition flex items-center space-x-2">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/></svg>
+                                <span>Cetak Daftar Presensi Ruang</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </template>
+
+        <!-- 2. PROCTOR (PENGAWAS) DASHBOARD -->
+        <template x-if="role === 'pengawas'">
+            <div class="space-y-6">
+                <!-- Login Pengawas / Pilih Ruang -->
+                <div x-show="!activeProctor" class="max-w-md mx-auto bg-white p-8 rounded-2xl shadow-md border border-slate-200 mt-10">
+                    <div class="text-center mb-6">
+                        <span class="text-3xl">🛡️</span>
+                        <h3 class="text-xl font-bold text-slate-900 mt-2">Masuk Sebagai Pengawas</h3>
+                        <p class="text-xs text-slate-400 mt-1">Gunakan Akun Pengawas untuk mengelola ruangan</p>
+                    </div>
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Username Pengawas</label>
+                            <input type="text" x-model="proctorLogin.username" placeholder="Masukkan username" class="w-full border border-slate-300 rounded-xl p-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Password</label>
+                            <input type="password" x-model="proctorLogin.sandi" placeholder="Masukkan kata sandi" class="w-full border border-slate-300 rounded-xl p-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        <button @click="loginProctor()" class="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-xl font-bold shadow transition">
+                            Masuk Ruang Pengawas
+                        </button>
+                        <div class="bg-amber-50 rounded-xl p-3 border border-amber-150 text-center text-xs text-amber-800">
+                            <strong>Akun default simulasi:</strong><br>
+                            Username: <b>pengawas1</b> (Password: 1234, Ruang: LAB-01)<br>
+                            Username: <b>pengawas2</b> (Password: 1234, Ruang: LAB-02)
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Active Proctor Section -->
+                <div x-show="activeProctor" class="space-y-6">
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex flex-wrap justify-between items-center gap-4">
+                        <div>
+                            <h2 class="text-2xl font-black text-slate-900" x-text="'Pengawas: ' + (activeProctor ? activeProctor.nama : '')"></h2>
+                            <p class="text-sm text-slate-500 mt-0.5">Ruang Pengawasan Aktif: <span class="font-extrabold text-blue-600" x-text="activeProctor ? activeProctor.ruang : ''"></span></p>
+                        </div>
+                        <button @click="activeProctor = null" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-4 py-2 rounded-xl text-sm font-semibold transition border border-slate-300/40">
+                            Keluar Sesi Ruang
+                        </button>
+                    </div>
+
+                    <!-- Token Management Card -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <!-- Token Display -->
+                        <div class="bg-gradient-to-br from-indigo-950 to-blue-900 text-white p-8 rounded-2xl shadow-lg flex flex-col justify-between">
+                            <div>
+                                <div class="flex justify-between items-center">
+                                    <span class="text-xs font-bold uppercase tracking-widest text-indigo-300">TOKEN UJIAN RUANGAN</span>
+                                    <span class="bg-indigo-800/80 text-xs px-2 py-0.5 rounded font-mono text-indigo-200" x-text="activeProctor ? activeProctor.ruang : ''"></span>
+                                </div>
+                                <div class="mt-5 flex items-center space-x-5">
+                                    <div class="text-5xl font-mono-custom font-black tracking-widest text-amber-400" x-text="activeToken || '------'"></div>
+                                    <button @click="refreshTokenForRoom()" class="bg-white/10 hover:bg-white/20 p-2.5 rounded-xl transition" title="Perbarui Token Sekarang">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 1121.21 12H19c0 4.418-3.582 8-8 8a8.003 8.003 0 01-7.078-4.244"/></svg>
+                                    </button>
+                                </div>
+                                <p class="text-xs text-indigo-200/80 mt-4 leading-relaxed">Berikan token di atas kepada siswa di ruang Anda untuk memulai ujian. Untuk keamanan, token ini diperbarui otomatis setiap 30 menit.</p>
+                            </div>
+                            <div class="mt-6 border-t border-indigo-800/60 pt-4 flex justify-between items-center text-xs">
+                                <span class="text-indigo-200">Kadalursa otomatis dalam:</span>
+                                <span class="font-bold text-amber-400 font-mono-custom" x-text="tokenTimerText">30:00</span>
+                            </div>
+                        </div>
+
+                        <!-- Sesi Ujian dalam Ruang ini -->
+                        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex flex-col justify-between">
+                            <div>
+                                <h3 class="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
+                                    <span class="text-base">📝</span> Mata Pelajaran Berjalan
+                                </h3>
+                                <div class="space-y-3">
+                                    <template x-for="sc in getActiveScheduleForProctor()" :key="sc.id">
+                                        <div class="p-4 bg-slate-50 rounded-xl border border-slate-200/60 flex justify-between items-center">
+                                            <div>
+                                                <h4 class="font-bold text-slate-800" x-text="sc.mapel"></h4>
+                                                <p class="text-[11px] text-slate-400 mt-1">Sesi: <span class="font-mono-custom font-semibold" x-text="sc.id"></span> | Durasi: <span x-text="sc.durasi + ' Menit'"></span></p>
+                                            </div>
+                                            <span class="bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2.5 py-1 rounded-full uppercase">Berjalan</span>
+                                        </div>
+                                    </template>
+                                    <template x-if="getActiveScheduleForProctor().length === 0">
+                                        <div class="text-center py-8 text-slate-400 text-sm">
+                                            Tidak ada jadwal aktif di ruang ini hari ini.
+                                        </div>
+                                    </template>
+                                </div>
+                            </div>
+                            <div class="text-slate-400 text-[11px] mt-4 italic border-t pt-3">
+                                *Siswa hanya dapat masuk jika menggunakan token ruang ini.
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Siswa Terdaftar di Ruang ini -->
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                        <h3 class="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
+                            <span>👥</span> Siswa Dalam Ruangan Anda (<span x-text="getStudentsInProctorRoom().length"></span>)
+                        </h3>
+                        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                            <table class="min-w-full divide-y divide-slate-200 text-sm">
+                                <thead class="bg-slate-50">
+                                    <tr>
+                                        <th class="px-4 py-3 text-left font-bold text-slate-600 uppercase text-xs">No. Ujian / NISN</th>
+                                        <th class="px-4 py-3 text-left font-bold text-slate-600 uppercase text-xs">Nama Lengkap</th>
+                                        <th class="px-4 py-3 text-left font-bold text-slate-600 uppercase text-xs">Kelas</th>
+                                        <th class="px-4 py-3 text-left font-bold text-slate-600 uppercase text-xs">Status Sesi</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="bg-white divide-y divide-slate-100">
+                                    <template x-for="std in getStudentsInProctorRoom()" :key="std.nisn">
+                                        <tr class="hover:bg-slate-50/50">
+                                            <td class="px-4 py-2.5 font-mono-custom text-blue-600" x-text="std.nisn"></td>
+                                            <td class="px-4 py-2.5 font-semibold text-slate-800" x-text="std.nama"></td>
+                                            <td class="px-4 py-2.5 text-slate-500" x-text="std.kelas"></td>
+                                            <td class="px-4 py-2.5">
+                                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800">
+                                                    Siap Ujian
+                                                </span>
+                                            </td>
+                                        </tr>
+                                    </template>
+                                    <template x-if="getStudentsInProctorRoom().length === 0">
+                                        <tr>
+                                            <td colspan="4" class="p-8 text-center text-slate-400">Belum ada data siswa untuk ruangan ini. Pastikan Anda mengimpor data siswa di tab Admin.</td>
+                                        </tr>
+                                    </template>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </template>
+
+        <!-- 3. STUDENT (SISWA) DASHBOARD & CBT WRAPPER -->
+        <template x-if="role === 'siswa'">
+            <div class="space-y-6">
+                <!-- Siswa Login Form -->
+                <div x-show="!activeStudent" class="max-w-md mx-auto bg-white p-8 rounded-2xl shadow-md border border-slate-200 mt-10">
+                    <div class="text-center mb-6">
+                        <span class="text-4xl">📝</span>
+                        <h3 class="text-xl font-bold text-slate-900 mt-2">Login Siswa (CBT Entrance)</h3>
+                        <p class="text-xs text-slate-400 mt-1">Masukkan Nomor Ujian / NISN Anda untuk memulai</p>
+                    </div>
+                    
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Nomor Peserta Ujian / NISN</label>
+                            <input type="text" x-model="studentLoginNisn" placeholder="Cth: 1001" class="w-full border border-slate-300 rounded-xl p-3 text-center font-bold tracking-widest font-mono-custom text-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        <button @click="loginStudent()" class="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-xl font-bold shadow transition">
+                            Masuk & Cari Jadwal
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Active Student Screen -->
+                <!-- SAFE FIX: Wrapping this block in x-if to avoid evaluation errors of undefined 'activeStudent' properties -->
+                <template x-if="activeStudent && !examInProgress">
+                    <div class="max-w-2xl mx-auto space-y-6">
+                        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <h3 class="text-xl font-extrabold text-slate-900" x-text="'Halo, ' + (activeStudent?.nama || '')"></h3>
+                                    <p class="text-sm text-slate-500 mt-1">Kelas: <span class="font-bold text-slate-800" x-text="activeStudent?.kelas || ''"></span> | Ruang: <span class="font-bold text-slate-850" x-text="activeStudent?.ruang || ''"></span></p>
+                                </div>
+                                <button @click="activeStudent = null" class="text-xs text-red-500 hover:text-red-700 font-bold border border-red-100 hover:border-red-300 rounded-lg px-2 py-1 transition">Bukan Anda? Keluar</button>
+                            </div>
+                        </div>
+
+                        <!-- Jadwal Aktif untuk Siswa ini -->
+                        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                            <h4 class="font-bold text-slate-900 text-lg mb-4 flex items-center gap-2">
+                                <span>📋</span> Jadwal Ujian Tersedia
+                            </h4>
+                            
+                            <div class="space-y-4">
+                                <template x-for="sc in getActiveScheduleForStudent()" :key="sc.id">
+                                    <div class="p-5 border border-slate-150 rounded-xl bg-slate-50 flex flex-col md:flex-row justify-between items-start md:items-center space-y-4 md:space-y-0">
+                                        <div>
+                                            <span class="inline-block bg-blue-100 text-blue-800 text-[10px] font-bold px-2 py-0.5 rounded mb-2" x-text="sc.id"></span>
+                                            <h5 class="text-lg font-bold text-slate-900" x-text="sc.mapel"></h5>
+                                            <p class="text-sm text-slate-500">Durasi: <span class="font-semibold text-slate-700" x-text="sc.durasi + ' Menit'"></span></p>
+                                        </div>
+                                        
+                                        <!-- Token Check / Start Button -->
+                                        <div class="w-full md:w-auto flex flex-col sm:flex-row space-y-2 sm:space-y-0 sm:space-x-2">
+                                            <input type="text" placeholder="TOKEN" x-model="studentInputToken" class="border border-slate-300 rounded-lg px-4 py-2 font-mono-custom text-center font-bold tracking-widest text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 w-full sm:w-36 bg-white uppercase">
+                                            <button @click="startExam(sc)" class="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2 rounded-lg font-bold text-sm shadow transition">
+                                                Mulai Ujian
+                                            </button>
+                                        </div>
+                                    </div>
+                                </template>
+                                <template x-if="getActiveScheduleForStudent().length === 0">
+                                    <div class="text-center py-8 text-slate-400">
+                                        <p class="font-medium text-sm">Tidak ada jadwal ujian aktif untuk ruang/kelas Anda saat ini.</p>
+                                        <p class="text-xs mt-1 text-slate-400">Silakan hubungi pengawas jika Anda merasa ada kesalahan pada pembagian ruangan.</p>
+                                    </div>
+                                </template>
+                            </div>
+                        </div>
+                    </div>
+                </template>
+
+                <!-- 4. CBT EXAM RUNNING WRAPPER (FULLSCREEN MODAL INSIDE APP) -->
+                <!-- SAFE FIX: Wrap within x-if for safety on null student/exams -->
+                <template x-if="examInProgress && activeExam">
+                    <div class="fixed inset-0 bg-slate-950 z-50 flex flex-col">
+                        <!-- Top control bar -->
+                        <div class="bg-slate-900 text-white px-6 py-3.5 flex justify-between items-center shadow-lg border-b border-slate-800">
+                            <div class="flex items-center space-x-4">
+                                <div>
+                                    <h4 class="font-extrabold text-sm sm:text-base text-amber-400" x-text="activeExam?.mapel || ''"></h4>
+                                    <p class="text-[10px] sm:text-xs text-slate-400" x-text="(activeStudent?.nama || '') + ' | Kelas ' + (activeStudent?.kelas || '') + ' | Ruang ' + (activeStudent?.ruang || '')"></p>
+                                </div>
+                            </div>
+                            
+                            <!-- Floating Timer -->
+                            <div class="bg-red-600/95 text-white px-4 py-2 rounded-xl flex items-center space-x-2 font-mono-custom shadow border border-red-500 animate-pulse">
+                                <span class="text-xs uppercase font-bold tracking-wider hidden sm:inline">Sisa Waktu:</span>
+                                <span class="font-bold text-base sm:text-lg" x-text="examTimerText">00:00:00</span>
+                            </div>
+
+                            <!-- Finish Button -->
+                            <div>
+                                <button @click="finishExam()" class="bg-amber-500 hover:bg-amber-600 text-slate-950 px-4 py-2 rounded-xl font-bold text-xs sm:text-sm shadow transition">
+                                    Selesai Ujian
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Embedded Iframe / External Redirect Wrapper -->
+                        <div class="flex-grow bg-white relative">
+                            <!-- Wrapper Frame -->
+                            <iframe :src="activeExam ? activeExam.link : ''" class="w-full h-full border-none" allow="geolocation; microphone; camera; midi; encrypted-media;"></iframe>
+                            
+                            <!-- Anti-Cheating Floating Warning Overlay -->
+                            <div class="absolute bottom-4 right-4 bg-slate-950/90 text-white px-3.5 py-2 rounded-xl text-[10px] font-bold border border-slate-800 shadow-md backdrop-blur-sm pointer-events-none">
+                                CBT Secure Mode Active • Hindari berganti tab/aplikasi!
+                            </div>
+                        </div>
+                    </div>
+                </template>
+            </div>
+        </template>
+
+    </main>
+
+    <!-- PRINT PREVIEW SECTIONS (HIDDEN UNTIL PRINT ACTION) -->
+    <div class="print-area hidden">
+        <!-- 1. EXAM CARDS (KARTU UJIAN) -->
+        <div id="print-cards-template" class="p-4 grid grid-cols-2 gap-6">
+            <template x-for="std in getFilteredStudentsForPrint()" :key="std.nisn">
+                <div class="border-2 border-dashed border-slate-400 p-5 rounded-2xl bg-white shadow-sm flex flex-col justify-between h-60">
+                    <div>
+                        <div class="flex justify-between items-center border-b pb-3 mb-3">
+                            <span class="text-[10px] font-black uppercase tracking-widest text-slate-500">KARTU PESERTA UJIAN CBT</span>
+                            <span class="text-[10px] bg-slate-100 border px-2 py-0.5 rounded-md font-bold text-slate-800" x-text="std.ruang"></span>
+                        </div>
+                        <h4 class="font-bold text-base text-slate-900 uppercase tracking-wide" x-text="std.nama"></h4>
+                        <table class="text-xs mt-3 w-full text-left">
+                            <tr class="h-6">
+                                <th class="w-20 font-medium text-slate-400">NISN / No Peserta</th>
+                                <td>: <span class="font-mono-custom font-bold text-blue-600" x-text="std.nisn"></span></td>
+                            </tr>
+                            <tr class="h-6">
+                                <th class="w-20 font-medium text-slate-400">Kelas</th>
+                                <td class="font-semibold text-slate-800" x-text="': ' + std.kelas"></td>
+                            </tr>
+                            <tr class="h-6">
+                                <th class="w-20 font-medium text-slate-400">Situs Ujian</th>
+                                <td>: <span class="font-semibold text-blue-600">cbt.sekolah.id</span></td>
+                            </tr>
+                        </table>
+                    </div>
+                    <div class="flex justify-between items-end border-t pt-3 text-[9px] text-slate-400">
+                        <span>Panitia Pelaksana CBT</span>
+                        <span>Tanda Tangan & Cap</span>
+                    </div>
+                </div>
+            </template>
+        </div>
+
+        <!-- 2. ATTENDANCE LIST (DAFTAR HADIR) -->
+        <div id="print-attendance-template" class="p-6">
+            <div class="text-center mb-6">
+                <h2 class="text-xl font-bold uppercase tracking-wide text-slate-900">DAFTAR PRESENSI PESERTA UJIAN CBT</h2>
+                <p class="text-sm text-slate-500 mt-1">Ruang: <span class="font-extrabold underline text-slate-950" x-text="printFilter.ruang || 'Semua Ruang'"></span> | Kelas: <span class="font-extrabold underline text-slate-950" x-text="printFilter.kelas || 'Semua Kelas'"></span></p>
+            </div>
+            <table class="min-w-full border-collapse border border-slate-400 text-sm">
+                <thead>
+                    <tr class="bg-slate-100">
+                        <th class="border border-slate-400 px-3 py-2 w-12 text-center font-bold">No</th>
+                        <th class="border border-slate-400 px-3 py-2 text-left w-32 font-bold">No. Peserta / NISN</th>
+                        <th class="border border-slate-400 px-3 py-2 text-left font-bold">Nama Lengkap Peserta</th>
+                        <th class="border border-slate-400 px-3 py-2 w-24 text-center font-bold">Kelas</th>
+                        <th class="border border-slate-400 px-3 py-2 text-center w-56 font-bold">Tanda Tangan</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <template x-for="(std, idx) in getFilteredStudentsForPrint()" :key="std.nisn">
+                        <tr class="h-10">
+                            <td class="border border-slate-400 px-3 py-1 text-center font-medium" x-text="idx + 1"></td>
+                            <td class="border border-slate-400 px-3 py-1 font-mono-custom font-bold text-slate-700" x-text="std.nisn"></td>
+                            <td class="border border-slate-400 px-3 py-1 font-bold text-slate-900" x-text="std.nama"></td>
+                            <td class="border border-slate-400 px-3 py-1 text-center" x-text="std.kelas"></td>
+                            <td class="border border-slate-400 px-3 py-1">
+                                <div class="flex justify-between items-center text-xs text-slate-400">
+                                    <span class="w-1/2" x-text="((idx + 1) % 2 !== 0) ? (idx + 1) + '. .......................' : ''"></span>
+                                    <span class="w-1/2 text-right" x-text="((idx + 1) % 2 === 0) ? (idx + 1) + '. .......................' : ''"></span>
+                                </div>
+                            </td>
+                        </tr>
+                    </template>
+                </tbody>
+            </table>
+            <div class="mt-12 flex justify-between text-sm">
+                <div class="text-center">
+                    <p>Mengetahui,</p>
+                    <p class="mt-16 font-bold underline text-slate-900">(..............................................)</p>
+                    <p class="text-xs text-slate-500 mt-1">Pengawas Ruang</p>
+                </div>
+                <div class="text-center">
+                    <p>Jakarta, ________________ 2026</p>
+                    <p class="mt-16 font-bold underline text-slate-900">(..............................................)</p>
+                    <p class="text-xs text-slate-500 mt-1">Panitia Pelaksana CBT</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SPREADSHEET DATABASE DOCUMENTATION MODAL -->
+    <div x-show="openDbGuide" class="fixed inset-0 bg-slate-950/60 z-50 flex items-center justify-center p-4" x-cloak x-transition>
+        <div class="bg-white rounded-2xl shadow-xl max-w-2xl w-full p-6 max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-start border-b pb-4 mb-4">
+                <h3 class="text-xl font-bold text-slate-900">Panduan Database Spreadsheet & Google Sheets</h3>
+                <button @click="openDbGuide = false" class="text-slate-400 hover:text-slate-600 font-bold text-lg">✕</button>
+            </div>
+            
+            <div class="space-y-4 text-sm leading-relaxed text-slate-700">
+                <p>Aplikasi ini dapat diselaraskan dengan program spreadsheet seperti <strong>Google Sheets</strong> atau <strong>Microsoft Excel</strong>. Anda cukup menyusun data ke dalam kolom yang ditentukan, lalu mengonversinya menjadi format JSON/CSV untuk diimpor dengan mudah.</p>
+                
+                <div class="space-y-1">
+                    <h4 class="font-bold text-blue-900 border-l-4 border-amber-500 pl-2 text-sm uppercase tracking-wide">1. Struktur Kolom Database Siswa</h4>
+                    <p class="text-xs text-slate-400">Susunlah header kolom pada Google Sheets Anda seperti berikut:</p>
+                    <div class="bg-slate-950 text-emerald-400 p-3 rounded-xl font-mono-custom text-xs select-all">
+                        nisn | nama | kelas | ruang
+                    </div>
+                </div>
+
+                <div class="space-y-1">
+                    <h4 class="font-bold text-blue-900 border-l-4 border-amber-500 pl-2 text-sm uppercase tracking-wide">2. Struktur Kolom Database Pengawas</h4>
+                    <p class="text-xs text-slate-400">Susunlah header kolom pada Google Sheets Anda seperti berikut:</p>
+                    <div class="bg-slate-950 text-emerald-400 p-3 rounded-xl font-mono-custom text-xs select-all">
+                        username | nama | ruang | sandi
+                    </div>
+                </div>
+
+                <div class="bg-amber-50 border border-amber-200 p-4 rounded-xl text-amber-900 text-xs mt-4">
+                    <strong>Saran Sinkronisasi Real-time:</strong> Anda dapat mengaktifkan fitur <em>Google Apps Script</em> di dokumen Spreadsheet Anda yang merender lembar kerja (sheet) siswa & pengawas secara langsung menjadi respons JSON, sehingga impor data peserta ujian dapat dilakukan dalam hitungan detik untuk ribuan siswa sekaligus.
+                </div>
+            </div>
+            <div class="mt-6 flex justify-end">
+                <button @click="openDbGuide = false" class="bg-slate-900 hover:bg-slate-800 text-white px-5 py-2 rounded-xl font-bold text-sm transition">Tutup Panduan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- FOOTER -->
+    <footer class="bg-slate-900 text-slate-500 py-6 text-center text-xs mt-auto border-t border-slate-800 no-print">
+        <p class="font-semibold text-slate-400">© 2026 CBT-Wrapper System. Dirancang khusus untuk Google Forms, Quizizz, Wordwall & Platform Mandiri.</p>
+        <p class="text-[10px] mt-1 text-slate-600">Terbuka untuk diintegrasikan dengan spreadsheet luar sekolah.</p>
+    </footer>
+
+    <!-- ALPINE ENGINE & STATE CONTROL -->
+    <script>
+        function cbtApp() {
+            return {
+                role: 'admin', // default role
+                adminTab: 'kelas_ruang',
+                openDbGuide: false,
+
+                // Master Arrays
+                classes: [],
+                rooms: [],
+                students: [],
+                proctors: [],
+                schedules: [],
+
+                // Admin Forms
+                newClassName: '',
+                newRoomName: '',
+                rawStudentJson: '',
+                rawProctorJson: '',
+                schedForm: {
+                    mapel: '',
+                    durasi: 60,
+                    kelas: '',
+                    ruang: '',
+                    link: ''
+                },
+                printFilter: {
+                    kelas: '',
+                    ruang: ''
+                },
+
+                // Proctor State
+                proctorLogin: { username: '', sandi: '' },
+                activeProctor: null,
+                activeToken: '---',
+                tokenTimer: 1800, // 30 minutes in seconds
+                tokenInterval: null,
+                tokenTimerText: '30:00',
+
+                // Student State
+                studentLoginNisn: '',
+                activeStudent: null,
+                studentInputToken: '',
+                examInProgress: false,
+                activeExam: null,
+                examRemainingTime: 0,
+                examTimerInterval: null,
+                examTimerText: '00:00:00',
+
+                init() {
+                    this.loadFromStorage();
+                    this.startTokenSync();
+                },
+
+                switchRole(newRole) {
+                    this.role = newRole;
+                    this.saveToStorage();
+                },
+
+                // Simulated Pre-populated School Data
+                resetToDefaultData() {
+                    this.classes = ['XII-MIPA-1', 'XII-MIPA-2', 'XII-IPS-1'];
+                    this.rooms = ['LAB-01', 'LAB-02', 'RUANG-03'];
+                    this.students = [
+                        { nisn: '1001', nama: 'Andi Wijaya', kelas: 'XII-MIPA-1', ruang: 'LAB-01' },
+                        { nisn: '1002', nama: 'Budi Santoso', kelas: 'XII-MIPA-1', ruang: 'LAB-01' },
+                        { nisn: '1003', nama: 'Citra Kirana', kelas: 'XII-MIPA-2', ruang: 'LAB-02' },
+                        { nisn: '1004', nama: 'Dewi Lestari', kelas: 'XII-IPS-1', ruang: 'RUANG-03' }
+                    ];
+                    this.proctors = [
+                        { username: 'pengawas1', nama: 'Heri Hermawan, S.Pd', ruang: 'LAB-01', sandi: '1234' },
+                        { username: 'pengawas2', nama: 'Siti Rahma, M.Pd', ruang: 'LAB-02', sandi: '1234' }
+                    ];
+                    this.schedules = [
+                        {
+                            id: 'SESI-01',
+                            mapel: 'Uji Coba Matematika (Google Form)',
+                            kelas: 'XII-MIPA-1',
+                            ruang: 'LAB-01',
+                            durasi: 60,
+                            token: 'MAT999',
+                            link: 'https://docs.google.com/forms/d/e/1FAIpQLSf4V24Kq6aUa6L6E2o8P_eI5vX6_tZ-X5n5X_9wRvhA/viewform?embedded=true'
+                        },
+                        {
+                            id: 'SESI-02',
+                            mapel: 'Uji Coba Kimia Terapan (Quizizz)',
+                            kelas: 'XII-MIPA-2',
+                            ruang: 'LAB-02',
+                            durasi: 90,
+                            token: 'KIM321',
+                            link: 'https://quizizz.com/join'
+                        }
+                    ];
+                    this.saveToStorage();
+                    alert('Data simulasi sekolah berhasil dimuat!');
+                },
+
+                // Storage handlers
+                loadFromStorage() {
+                    try {
+                        if (localStorage.getItem('cbt_classes')) this.classes = JSON.parse(localStorage.getItem('cbt_classes'));
+                        if (localStorage.getItem('cbt_rooms')) this.rooms = JSON.parse(localStorage.getItem('cbt_rooms'));
+                        if (localStorage.getItem('cbt_students')) this.students = JSON.parse(localStorage.getItem('cbt_students'));
+                        if (localStorage.getItem('cbt_proctors')) this.proctors = JSON.parse(localStorage.getItem('cbt_proctors'));
+                        if (localStorage.getItem('cbt_schedules')) this.schedules = JSON.parse(localStorage.getItem('cbt_schedules'));
+                    } catch (e) {
+                        console.error("Gagal memuat local database.", e);
+                    }
+                },
+
+                saveToStorage() {
+                    try {
+                        localStorage.setItem('cbt_classes', JSON.stringify(this.classes));
+                        localStorage.setItem('cbt_rooms', JSON.stringify(this.rooms));
+                        localStorage.setItem('cbt_students', JSON.stringify(this.students));
+                        localStorage.setItem('cbt_proctors', JSON.stringify(this.proctors));
+                        localStorage.setItem('cbt_schedules', JSON.stringify(this.schedules));
+                    } catch (e) {
+                        console.error("Gagal menyimpan local database.", e);
+                    }
+                },
+
+                // Master Data Ops
+                addClass() {
+                    const name = this.newClassName.trim();
+                    if (name && !this.classes.includes(name)) {
+                        this.classes.push(name);
+                        this.newClassName = '';
+                        this.saveToStorage();
+                    }
+                },
+                deleteClass(idx) {
+                    this.classes.splice(idx, 1);
+                    this.saveToStorage();
+                },
+                addRoom() {
+                    const room = this.newRoomName.trim();
+                    if (room && !this.rooms.includes(room)) {
+                        this.rooms.push(room);
+                        this.newRoomName = '';
+                        this.saveToStorage();
+                    }
+                },
+                deleteRoom(idx) {
+                    this.rooms.splice(idx, 1);
+                    this.saveToStorage();
+                },
+
+                // Import Systems
+                importStudents() {
+                    try {
+                        const parsed = JSON.parse(this.rawStudentJson);
+                        if (Array.isArray(parsed)) {
+                            this.students = parsed;
+                            this.saveToStorage();
+                            alert('Database Siswa Berhasil Diperbarui: ' + parsed.length + ' Peserta.');
+                            this.rawStudentJson = '';
+                        } else {
+                            alert('Data harus berbentuk array JSON!');
+                        }
+                    } catch(e) {
+                        alert('Format JSON tidak valid. Silakan periksa kembali.');
+                    }
+                },
+                importProctors() {
+                    try {
+                        const parsed = JSON.parse(this.rawProctorJson);
+                        if (Array.isArray(parsed)) {
+                            this.proctors = parsed;
+                            this.saveToStorage();
+                            alert('Database Pengawas Berhasil Diperbarui: ' + parsed.length + ' Akun.');
+                            this.rawProctorJson = '';
+                        } else {
+                            alert('Data harus berbentuk array JSON!');
+                        }
+                    } catch(e) {
+                        alert('Format JSON tidak valid.');
+                    }
+                },
+
+                // Schedule Ops
+                addSchedule() {
+                    if (!this.schedForm.mapel || !this.schedForm.link) {
+                        alert('Silakan lengkapi nama mata pelajaran dan tautan ujian!');
+                        return;
+                    }
+                    const newSess = {
+                        id: 'SESI-' + Math.floor(1000 + Math.random() * 9000),
+                        mapel: this.schedForm.mapel.trim(),
+                        kelas: this.schedForm.kelas,
+                        ruang: this.schedForm.ruang,
+                        durasi: this.schedForm.durasi || 60,
+                        token: this.generateRandomToken(),
+                        link: this.schedForm.link.trim()
+                    };
+                    this.schedules.push(newSess);
+                    this.saveToStorage();
+                    // Reset Form
+                    this.schedForm = { mapel: '', durasi: 60, kelas: '', ruang: '', link: '' };
+                    alert('Sesi Ujian Baru berhasil dijadwalkan!');
+                },
+
+                generateRandomToken() {
+                    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // Avoid ambiguous chars
+                    let token = '';
+                    for (let i = 0; i < 6; i++) {
+                        token += chars.charAt(Math.floor(Math.random() * chars.length));
+                    }
+                    return token;
+                },
+
+                // Proctor Functions
+                loginProctor() {
+                    const username = this.proctorLogin.username.trim();
+                    const sandi = this.proctorLogin.sandi.trim();
+                    const match = this.proctors.find(p => p.username === username && p.sandi === sandi);
+                    if (match) {
+                        this.activeProctor = match;
+                        this.proctorLogin = { username: '', sandi: '' };
+                        this.loadTokenForProctorRoom();
+                    } else {
+                        alert('Akun pengawas tidak terdaftar atau kata sandi Anda salah.');
+                    }
+                },
+
+                loadTokenForProctorRoom() {
+                    if (!this.activeProctor) return;
+                    const scheds = this.schedules.filter(s => s.ruang === this.activeProctor.ruang || !s.ruang);
+                    if (scheds.length > 0) {
+                        this.activeToken = scheds[0].token || 'REFR-1';
+                    } else {
+                        this.activeToken = 'TDK-AKTIF';
+                    }
+                },
+
+                refreshTokenForRoom() {
+                    if (!this.activeProctor) return;
+                    const newToken = this.generateRandomToken();
+                    this.schedules.forEach(s => {
+                        if (s.ruang === this.activeProctor.ruang || !s.ruang) {
+                            s.token = newToken;
+                        }
+                    });
+                    this.activeToken = newToken;
+                    this.tokenTimer = 1800; // Reset 30 Minutes
+                    this.saveToStorage();
+                },
+
+                getActiveScheduleForProctor() {
+                    if (!this.activeProctor) return [];
+                    return this.schedules.filter(s => s.ruang === this.activeProctor.ruang || !s.ruang);
+                },
+
+                getStudentsInProctorRoom() {
+                    if (!this.activeProctor) return [];
+                    return this.students.filter(s => s.ruang === this.activeProctor.ruang);
+                },
+
+                startTokenSync() {
+                    this.tokenInterval = setInterval(() => {
+                        if (this.tokenTimer > 0) {
+                            this.tokenTimer--;
+                            const mins = Math.floor(this.tokenTimer / 60);
+                            const secs = this.tokenTimer % 60;
+                            this.tokenTimerText = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+                        } else {
+                            this.refreshTokenForRoom();
+                        }
+                    }, 1000);
+                },
+
+                // Student Functions
+                loginStudent() {
+                    const nisn = this.studentLoginNisn.trim();
+                    const student = this.students.find(s => s.nisn === nisn);
+                    if (student) {
+                        this.activeStudent = student;
+                    } else {
+                        alert('Nomor Ujian / NISN tidak ditemukan dalam database siswa.');
+                    }
+                },
+
+                getActiveScheduleForStudent() {
+                    if (!this.activeStudent) return [];
+                    // Return schedules matching student's room and class
+                    return this.schedules.filter(s => {
+                        const matchRuang = s.ruang === this.activeStudent.ruang || !s.ruang;
+                        const matchKelas = s.kelas === this.activeStudent.kelas || !s.kelas;
+                        return matchRuang && matchKelas;
+                    });
+                },
+
+                startExam(schedule) {
+                    const inputToken = this.studentInputToken.trim().toUpperCase();
+                    if (inputToken !== schedule.token) {
+                        alert('Token yang Anda masukkan tidak sesuai dengan ruang ujian Anda!');
+                        return;
+                    }
+                    this.activeExam = schedule;
+                    this.examInProgress = true;
+                    this.examRemainingTime = schedule.durasi * 60; // Convert to seconds
+                    this.startExamTimer();
+                },
+
+                startExamTimer() {
+                    if (this.examTimerInterval) clearInterval(this.examTimerInterval);
+                    this.examTimerInterval = setInterval(() => {
+                        if (this.examRemainingTime > 0) {
+                            this.examRemainingTime--;
+                            const hrs = Math.floor(this.examRemainingTime / 3600);
+                            const mins = Math.floor((this.examRemainingTime % 3600) / 60);
+                            const secs = this.examRemainingTime % 60;
+                            this.examTimerText = `${hrs.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+                        } else {
+                            this.finishExam();
+                        }
+                    }, 1000);
+                },
+
+                finishExam() {
+                    if (confirm('Apakah Anda yakin ingin menyelesaikan sesi ujian ini?')) {
+                        clearInterval(this.examTimerInterval);
+                        this.examInProgress = false;
+                        this.activeExam = null;
+                        this.studentInputToken = '';
+                        alert('Sesi ujian telah berakhir. Jawaban Anda telah tersimpan secara aman.');
+                    }
+                },
+
+                // Print Engines (Selective Element Printing)
+                getFilteredStudentsForPrint() {
+                    return this.students.filter(s => {
+                        const matchKelas = this.printFilter.kelas ? s.kelas === this.printFilter.kelas : true;
+                        const matchRuang = this.printFilter.ruang ? s.ruang === this.printFilter.ruang : true;
+                        return matchKelas && matchRuang;
+                    });
+                },
+
+                printCards() {
+                    document.getElementById('print-cards-template').classList.remove('hidden');
+                    document.getElementById('print-attendance-template').classList.add('hidden');
+                    window.print();
+                },
+
+                printAttendance() {
+                    document.getElementById('print-cards-template').classList.add('hidden');
+                    document.getElementById('print-attendance-template').classList.remove('hidden');
+                    window.print();
+                },
+
+                copyTemplateSiswa() {
+                    this.rawStudentJson = JSON.stringify([
+                        { nisn: '1001', nama: 'Andi Wijaya', kelas: 'XII-MIPA-1', ruang: 'LAB-01' },
+                        { nisn: '1002', nama: 'Budi Santoso', kelas: 'XII-MIPA-1', ruang: 'LAB-01' },
+                        { nisn: '1003', nama: 'Citra Kirana', kelas: 'XII-MIPA-2', ruang: 'LAB-02' },
+                        { nisn: '1004', nama: 'Dewi Lestari', kelas: 'XII-IPS-1', ruang: 'RUANG-03' }
+                    ], null, 2);
+                },
+
+                copyTemplatePengawas() {
+                    this.rawProctorJson = JSON.stringify([
+                        { username: 'pengawas1', nama: 'Heri Hermawan, S.Pd', ruang: 'LAB-01', sandi: '1234' },
+                        { username: 'pengawas2', nama: 'Siti Rahma, M.Pd', ruang: 'LAB-02', sandi: '1234' }
+                    ], null, 2);
+                }
+            }
+        }
+    </script>
+</body>
+</html>
